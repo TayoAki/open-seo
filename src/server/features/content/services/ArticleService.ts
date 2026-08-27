@@ -1,5 +1,7 @@
 import { AppError } from "@/server/lib/errors";
 import { ArticleRepository } from "@/server/features/content/repositories/ArticleRepository";
+import { RevisionService } from "@/server/features/content/services/RevisionService";
+import { docToJson } from "@/shared/content/serialize";
 import {
   countWords,
   deriveTitle,
@@ -34,8 +36,10 @@ function docFields(doc: unknown) {
       { reason: cause instanceof Error ? cause.message : String(cause) },
     );
   }
+  const json = docToJson(node);
   return {
-    docJson: JSON.stringify(node.toJSON()),
+    doc: json,
+    docJson: JSON.stringify(json),
     bodyMarkdown: docToMarkdown(node),
     wordCount: countWords(node),
     derivedTitle: deriveTitle(node),
@@ -95,6 +99,15 @@ async function createArticle(
     updatedBy: author,
   });
 
+  // The base every later delta replays onto.
+  await RevisionService.recordEdit({
+    articleId: id,
+    steps: [],
+    doc: fields.doc,
+    author,
+    label: "Created",
+  });
+
   if (input.targetKeyword?.trim()) {
     await ArticleRepository.addTargetKeyword({
       articleId: id,
@@ -114,22 +127,33 @@ async function createArticle(
 async function saveDoc(
   projectId: string,
   articleId: string,
-  input: { doc: unknown; title?: string },
+  input: { doc: unknown; title?: string; steps?: unknown[] },
   author: ArticleAuthor,
 ) {
   await requireArticle(projectId, articleId);
   const fields = docFields(input.doc);
+  const updatedAt = nowIso();
 
   await ArticleRepository.updateById(projectId, articleId, {
     docJson: fields.docJson,
     bodyMarkdown: fields.bodyMarkdown,
     wordCount: fields.wordCount,
     title: input.title?.trim() || fields.derivedTitle || "Untitled",
-    updatedAt: nowIso(),
+    updatedAt,
     updatedBy: author,
   });
 
-  return { wordCount: fields.wordCount, updatedAt: nowIso() };
+  // History is recorded after the document lands. A revision referring to an
+  // edit that was never persisted would be worse than a missing revision:
+  // replaying it would produce a document that never existed.
+  await RevisionService.recordEdit({
+    articleId,
+    steps: input.steps ?? [],
+    doc: fields.doc,
+    author,
+  });
+
+  return { wordCount: fields.wordCount, updatedAt };
 }
 
 /** Replace a document from markdown. The write path MCP tools will use. */
@@ -177,6 +201,33 @@ async function updateMeta(
   await ArticleRepository.updateById(projectId, articleId, values);
 }
 
+/**
+ * History for an article, scoped to the project that owns it. Going through
+ * `requireArticle` matters: the middleware only proves the caller may use this
+ * PROJECT, so reading revisions by article id alone would expose another
+ * project's history to anyone who guessed an id.
+ */
+async function listRevisions(projectId: string, articleId: string) {
+  await requireArticle(projectId, articleId);
+  return RevisionService.listRevisions(articleId);
+}
+
+/**
+ * Restore an earlier version by saving it as a NEW edit rather than rewinding.
+ * History stays append-only, so restoring to the wrong version is itself
+ * undoable.
+ */
+async function restoreRevision(
+  projectId: string,
+  articleId: string,
+  seq: number,
+  author: ArticleAuthor,
+) {
+  await requireArticle(projectId, articleId);
+  const doc = await RevisionService.documentAt(articleId, seq);
+  return saveDoc(projectId, articleId, { doc }, author);
+}
+
 async function deleteArticle(projectId: string, articleId: string) {
   await requireArticle(projectId, articleId);
   await ArticleRepository.deleteById(projectId, articleId);
@@ -188,6 +239,8 @@ export const ArticleService = {
   createArticle,
   saveDoc,
   saveMarkdown,
+  listRevisions,
+  restoreRevision,
   updateMeta,
   deleteArticle,
 };

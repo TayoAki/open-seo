@@ -11,6 +11,7 @@ import {
 import { projects, savedKeywords } from "./app.schema";
 import {
   ARTICLE_AUTHORS,
+  ARTICLE_REVISION_KINDS,
   ARTICLE_STATUSES,
   ARTICLE_TYPES,
 } from "../content.schema";
@@ -50,6 +51,28 @@ export const articles = pgTable(
   },
   (table) => [
     index("articles_project_updated_idx").on(table.projectId, table.updatedAt),
+  ],
+);
+
+export const articleRevisions = pgTable(
+  "article_revisions",
+  {
+    id: text("id").primaryKey(),
+    articleId: text("article_id")
+      .notNull()
+      .references(() => articles.id, { onDelete: "cascade" }),
+    seq: integer("seq").notNull(),
+    kind: text("kind", { enum: ARTICLE_REVISION_KINDS }).notNull(),
+    payload: text("payload").notNull(),
+    author: text("author", { enum: ARTICLE_AUTHORS }).notNull(),
+    label: text("label"),
+    createdAt: text("created_at").notNull().default(isoNow),
+  },
+  (table) => [
+    uniqueIndex("article_revisions_article_seq_idx").on(
+      table.articleId,
+      table.seq,
+    ),
   ],
 );
 

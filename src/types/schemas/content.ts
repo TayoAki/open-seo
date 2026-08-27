@@ -58,6 +58,9 @@ export const updateArticleDocSchema = z.object({
   projectId: z.string().min(1),
   articleId: z.string().min(1),
   doc: proseMirrorDocSchema,
+  // Serialized ProseMirror steps for this edit. Optional: a client that cannot
+  // supply them still saves, it just records a coarser revision.
+  steps: z.array(z.unknown()).optional(),
   // Sent alongside the doc so the title stays editable from the doc's own
   // heading without a second round trip.
   title: z.string().trim().max(300).optional(),
@@ -72,6 +75,17 @@ export const updateArticleMetaSchema = z.object({
   metaTitle: z.string().trim().max(300).nullish(),
   metaDescription: z.string().trim().max(1000).nullish(),
   publishedUrl: z.url().max(2000).nullish(),
+});
+
+export const listRevisionsSchema = z.object({
+  projectId: z.string().min(1),
+  articleId: z.string().min(1),
+});
+
+export const restoreRevisionSchema = z.object({
+  projectId: z.string().min(1),
+  articleId: z.string().min(1),
+  seq: z.number().int().positive(),
 });
 
 export const deleteArticleSchema = z.object({
