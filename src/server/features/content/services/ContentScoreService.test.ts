@@ -5,6 +5,7 @@ import {
   type ArticleRow,
 } from "@/server/features/content/repositories/ArticleRepository";
 import { InternalLinkRepository } from "@/server/features/content/repositories/InternalLinkRepository";
+import { ArticleResearchService } from "@/server/features/content/services/ArticleResearchService";
 
 vi.mock("@/server/features/content/repositories/ArticleRepository", () => ({
   ArticleRepository: { getById: vi.fn(), listTargetKeywords: vi.fn() },
@@ -15,9 +16,13 @@ vi.mock(
     InternalLinkRepository: { listCandidates: vi.fn() },
   }),
 );
+vi.mock("@/server/features/content/services/ArticleResearchService", () => ({
+  ArticleResearchService: { getResearch: vi.fn() },
+}));
 
 const articles = vi.mocked(ArticleRepository);
 const links = vi.mocked(InternalLinkRepository);
+const research = vi.mocked(ArticleResearchService);
 
 const row = (overrides: Partial<ArticleRow> = {}): ArticleRow => ({
   id: "a1",
@@ -42,6 +47,10 @@ beforeEach(() => {
   articles.getById.mockResolvedValue(row());
   articles.listTargetKeywords.mockResolvedValue([]);
   links.listCandidates.mockResolvedValue([]);
+  research.getResearch.mockResolvedValue({
+    serpAverageWordCount: null,
+    competitorHeadings: [],
+  });
 });
 
 describe("getScore", () => {
@@ -79,6 +88,20 @@ describe("getScore", () => {
     expect(result.linkSuggestions).toEqual([
       { url: "https://example.com/guide", title: "Guide", wordCount: 800 },
     ]);
+  });
+
+  it("scores length against the SERP once the agent has researched it", async () => {
+    research.getResearch.mockResolvedValue({
+      serpAverageWordCount: 1800,
+      competitorHeadings: [],
+    });
+
+    const result = await ContentScoreService.getScore("p1", "a1", null);
+    const check = result.checks.find((c) => c.id === "word_count");
+
+    // Without research this reports "unknown"; with it, an empty draft fails.
+    expect(check?.status).toBe("fail");
+    expect(check?.detail).toContain("1800");
   });
 
   it("refuses to score an article from another project", async () => {

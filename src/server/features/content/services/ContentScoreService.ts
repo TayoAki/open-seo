@@ -1,6 +1,7 @@
 import { AppError } from "@/server/lib/errors";
 import { ArticleRepository } from "@/server/features/content/repositories/ArticleRepository";
 import { InternalLinkRepository } from "@/server/features/content/repositories/InternalLinkRepository";
+import { ArticleResearchService } from "@/server/features/content/services/ArticleResearchService";
 import { docFromJson } from "@/shared/content/markdown";
 import { extractDocumentFacts, scoreArticle } from "@/shared/content/seoScore";
 
@@ -36,7 +37,10 @@ async function getScore(
   const article = await ArticleRepository.getById(projectId, articleId);
   if (!article) throw new AppError("NOT_FOUND", "Article not found");
 
-  const keywords = await ArticleRepository.listTargetKeywords(articleId);
+  const [keywords, research] = await Promise.all([
+    ArticleRepository.listTargetKeywords(articleId),
+    ArticleResearchService.getResearch(articleId),
+  ]);
 
   const primary =
     keywords.find((keyword) => keyword.isPrimary)?.keyword ??
@@ -53,10 +57,10 @@ async function getScore(
     title: article.title,
     metaTitle: article.metaTitle,
     metaDescription: article.metaDescription,
-    // Filled in by the drafting agent's research (phase 3). Until then these
-    // checks report "unknown" rather than guessing a target.
-    serpAverageWordCount: null,
-    competitorHeadings: [],
+    // Populated by the drafting agent's research. Until it has run, these
+    // report "unknown" rather than guessing a target.
+    serpAverageWordCount: research.serpAverageWordCount,
+    competitorHeadings: research.competitorHeadings,
   });
 
   const candidates = await InternalLinkRepository.listCandidates(

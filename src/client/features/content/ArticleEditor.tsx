@@ -1,9 +1,12 @@
 import { EditorContent, useEditor } from "@tiptap/react";
+import { useCallback, useState } from "react";
+import { Sparkles } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { ArticleEditorToolbar } from "@/client/features/content/ArticleEditorToolbar";
 import { ArticleExportMenu } from "@/client/features/content/ArticleExportMenu";
+import { ArticleAgentPanel } from "@/client/features/content/ArticleAgentPanel";
 import { ArticleHistoryPanel } from "@/client/features/content/ArticleHistoryPanel";
 import { ArticleStatusSelect } from "@/client/features/content/ArticleStatusSelect";
 import { SaveIndicator } from "@/client/features/content/SaveIndicator";
@@ -63,6 +66,7 @@ function ArticleEditorSurface({
   status: ArticleStatus;
 }) {
   const autosave = useArticleAutosave(projectId, articleId);
+  const [agentOpen, setAgentOpen] = useState(false);
 
   const editor = useEditor({
     extensions: contentEditorExtensions,
@@ -82,6 +86,14 @@ function ArticleEditorSurface({
       autosave.schedule(instance.getJSON());
     },
   });
+
+  // The agent writes through tools, so its sections are in the database but not
+  // in this editor's ProseMirror state. Reloading is the honest way to adopt
+  // them: merging a server document into a live editor would either clobber
+  // whatever the user typed meanwhile or silently drop what the agent wrote.
+  const reloadDocument = useCallback(() => {
+    window.location.reload();
+  }, []);
 
   return (
     <div className="flex flex-col">
@@ -103,6 +115,15 @@ function ArticleEditorSurface({
           articleId={articleId}
           status={status}
         />
+        <button
+          type="button"
+          className={`btn btn-sm ${agentOpen ? "btn-primary" : "btn-ghost"}`}
+          aria-pressed={agentOpen}
+          onClick={() => setAgentOpen((open) => !open)}
+        >
+          <Sparkles className="size-4" />
+          Draft with SAM
+        </button>
         <ArticleHistoryPanel projectId={projectId} articleId={articleId} />
         {editor && <ArticleExportMenu editor={editor} title={title} />}
       </div>
@@ -113,6 +134,14 @@ function ArticleEditorSurface({
           <EditorContent editor={editor} />
         </div>
         <SeoPanel projectId={projectId} articleId={articleId} />
+        {agentOpen && (
+          <ArticleAgentPanel
+            projectId={projectId}
+            articleId={articleId}
+            onClose={() => setAgentOpen(false)}
+            onDocumentChanged={reloadDocument}
+          />
+        )}
       </div>
     </div>
   );

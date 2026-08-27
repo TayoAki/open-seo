@@ -316,6 +316,13 @@
       "when": 1787804777730,
       "tag": "0044_wealthy_wallop",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "6",
+      "when": 1787809362695,
+      "tag": "0045_demonic_speed_demon",
+      "breakpoints": true
     }
   ]
 }

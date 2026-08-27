@@ -64,6 +64,24 @@ async function getById(
   return row ?? null;
 }
 
+/**
+ * Read an article by id WITHOUT a project scope.
+ *
+ * Only for callers that have already been authorized by other means and do not
+ * yet know the project — specifically the drafting agent's Durable Object,
+ * whose caller is authorized in the Worker before the connection reaches it and
+ * which derives the project FROM this row. Everything reachable from a request
+ * must use `getById`, which requires the project to match.
+ */
+async function getByIdUnscoped(articleId: string): Promise<ArticleRow | null> {
+  const rows = await db
+    .select()
+    .from(articles)
+    .where(eq(articles.id, articleId))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
 async function insert(row: typeof articles.$inferInsert) {
   await db.insert(articles).values(row);
 }
@@ -105,6 +123,7 @@ async function addTargetKeyword(
 export const ArticleRepository = {
   listByProject,
   getById,
+  getByIdUnscoped,
   insert,
   updateById,
   deleteById,
