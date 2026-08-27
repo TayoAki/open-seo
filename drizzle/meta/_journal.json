@@ -330,6 +330,13 @@
       "when": 1787810591270,
       "tag": "0046_common_stingray",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "6",
+      "when": 1787813060040,
+      "tag": "0047_cool_galactus",
+      "breakpoints": true
     }
   ]
 }

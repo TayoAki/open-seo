@@ -96,6 +96,7 @@ export const {
   articles,
   articleAgentRuns,
   articleEditProposals,
+  articleMedia,
   articleResearchFindings,
   articleRevisions,
   articleTargetKeywords,

@@ -59,6 +59,14 @@ const serializer = new MarkdownSerializer(
       state.write("```");
       state.closeBlock(node);
     },
+    image(state, node) {
+      const alt = state.esc(String(node.attrs.alt ?? ""));
+      const src = state.esc(String(node.attrs.src ?? ""));
+      const title = node.attrs.title
+        ? ` "${String(node.attrs.title).replace(/"/g, '\\"')}"`
+        : "";
+      state.write(`![${alt}](${src}${title})`);
+    },
     horizontalRule(state, node) {
       state.write("---");
       state.closeBlock(node);
@@ -136,6 +144,14 @@ const parser = new MarkdownParser(contentSchema, tokenizer, {
   },
   code_block: { block: "codeBlock", noCloseToken: true },
   hr: { node: "horizontalRule" },
+  image: {
+    node: "image",
+    getAttrs: (token) => ({
+      src: token.attrGet("src"),
+      alt: token.children?.[0]?.content ?? null,
+      title: token.attrGet("title") || null,
+    }),
+  },
   hardbreak: { node: "hardBreak" },
   em: { mark: "italic" },
   strong: { mark: "bold" },

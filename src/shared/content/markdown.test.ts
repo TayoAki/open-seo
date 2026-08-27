@@ -83,3 +83,19 @@ describe("emptyDoc", () => {
     expect(docToMarkdown(emptyDoc()).trim()).toBe("");
   });
 });
+
+describe("images", () => {
+  // The editor can insert an image, so the serializer must handle one: an
+  // unhandled node type throws mid-save and loses the write.
+  it("round-trips an image with its alt text", () => {
+    const markdown = "![A chart of results](/api/media/abc123)";
+
+    expect(docToMarkdown(markdownToDoc(markdown)).trim()).toBe(markdown);
+  });
+
+  it("keeps an image with empty alt text serializable", () => {
+    const markdown = "![](/api/media/abc123)";
+
+    expect(docToMarkdown(markdownToDoc(markdown)).trim()).toBe(markdown);
+  });
+});
