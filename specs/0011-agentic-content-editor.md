@@ -52,7 +52,7 @@ pages and meta assets later without a rename.
 | Templates               | Typed, shaping the agent's outline            | A comparison article and a how-to have different skeletons; the agent should not rediscover that each time.                                                |
 | Export                  | Markdown + HTML only                          | `.docx` requires either Tiptap Pro (commercial, incompatible with an MIT repo self-hosters fork) or a hand-built converter. Neither earns its place in v1. |
 | MCP                     | Full CRUD                                     | External agents producing artifacts that land in the app is the repo's whole thesis.                                                                       |
-| No `OPENROUTER_API_KEY` | Feature hidden entirely                       | Consistent with SAM. See Consequences — this has a cost.                                                                                                   |
+| No `OPENROUTER_API_KEY` | Editor works; only AI is hidden               | The editor, history, SEO panel and export need no model. Hiding a working MIT editor from self-hosters without a key would be a cost with no benefit.      |
 
 ### Data model
 
@@ -247,15 +247,22 @@ whole feature: if the agent work slips, a working editor still landed.
 
 ## Consequences
 
-- **Self-hosters without an OpenRouter key lose the editor entirely.** This
-  follows SAM's precedent and was chosen deliberately, but it means a fully
-  functional MIT editor is hidden from users who would happily write manually.
-  Revisit if self-host feedback pushes back; the phase split above means the
-  gate is one conditional, not a rebuild.
-- **AI image generation adds a moderation surface** the repo has never had. User
-  prompts reach an image model and the output is served from the project's own
-  R2 bucket. Provenance is stored (`article_media.prompt`), but no filtering is
-  specified here.
+- **Self-hosters without an OpenRouter key get the whole editor**, minus
+  drafting. The Content surface, version history, the SEO panel, internal link
+  suggestions and export need no model at all; only the "Draft with SAM"
+  control is hidden, so no button is offered that cannot do anything. This
+  reverses an earlier decision to follow SAM and hide the feature outright —
+  SAM without a key has nothing to show, whereas this editor has almost
+  everything.
+- **AI image generation adds a moderation surface** the repo has never had.
+  User prompts reach an image model and the output is served, unauthenticated,
+  from the project's own R2 bucket. What this does about it: the prompt is
+  stored with the image (`article_media.prompt`) so any picture is traceable to
+  what asked for it, and a provider policy refusal is reported as the user's to
+  fix rather than as an outage. What it does NOT do: filter prompts itself. The
+  upstream model's own safety layer is the only content control, so an operator
+  running a permissive model has none. Documented for self-hosters in
+  `SELF_HOSTING_CLOUDFLARE_OPERATIONS.md`.
 - **`body_markdown` is a derived column and can drift.** It is regenerated on
   every save inside the same transaction as `doc_json`; a parity test should
   assert round-tripping, and any code path writing one without the other is a
