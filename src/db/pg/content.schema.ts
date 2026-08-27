@@ -12,6 +12,7 @@ import { projects, savedKeywords } from "./app.schema";
 import {
   ARTICLE_AUTHORS,
   ARTICLE_FINDING_KINDS,
+  ARTICLE_PROPOSAL_STATUSES,
   ARTICLE_REVISION_KINDS,
   ARTICLE_RUN_PHASES,
   ARTICLE_RUN_STATUSES,
@@ -116,6 +117,30 @@ export const articleResearchFindings = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.articleId, table.kind, table.value] }),
+  ],
+);
+
+export const articleEditProposals = pgTable(
+  "article_edit_proposals",
+  {
+    id: text("id").primaryKey(),
+    articleId: text("article_id")
+      .notNull()
+      .references(() => articles.id, { onDelete: "cascade" }),
+    findText: text("find_text").notNull(),
+    replaceText: text("replace_text").notNull(),
+    reason: text("reason"),
+    status: text("status", { enum: ARTICLE_PROPOSAL_STATUSES })
+      .notNull()
+      .default("pending"),
+    createdAt: text("created_at").notNull().default(isoNow),
+    resolvedAt: text("resolved_at"),
+  },
+  (table) => [
+    index("article_edit_proposals_article_status_idx").on(
+      table.articleId,
+      table.status,
+    ),
   ],
 );
 

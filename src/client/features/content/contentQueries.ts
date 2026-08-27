@@ -3,6 +3,7 @@ import { queryClient } from "@/client/tanstack-db";
 import {
   getArticle,
   getArticleScore,
+  listArticleProposals,
   listArticleRevisions,
   listArticles,
 } from "@/serverFunctions/content";
@@ -44,6 +45,24 @@ export const articleScoreQueryOptions = (
     queryKey: ["articleScore", projectId, articleId],
     queryFn: () => getArticleScore({ data: { projectId, articleId } }),
   });
+
+export const articleProposalsQueryOptions = (
+  projectId: string,
+  articleId: string,
+) =>
+  queryOptions({
+    queryKey: ["articleProposals", projectId, articleId],
+    queryFn: () => listArticleProposals({ data: { projectId, articleId } }),
+  });
+
+export function invalidateArticleProposals(
+  projectId: string,
+  articleId: string,
+) {
+  void queryClient.invalidateQueries({
+    queryKey: ["articleProposals", projectId, articleId],
+  });
+}
 
 export function invalidateArticles(projectId: string) {
   void queryClient.invalidateQueries({ queryKey: ["articles", projectId] });

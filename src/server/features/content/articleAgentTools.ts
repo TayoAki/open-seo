@@ -3,6 +3,7 @@ import { z } from "zod";
 import { withPgClient } from "@/db";
 import { ArticleService } from "@/server/features/content/services/ArticleService";
 import { ArticleResearchService } from "@/server/features/content/services/ArticleResearchService";
+import { ProposalService } from "@/server/features/content/services/ProposalService";
 import { ContentScoreService } from "@/server/features/content/services/ContentScoreService";
 
 // The agent's document tools, on top of the research tools it shares with SAM.
@@ -64,6 +65,33 @@ export function buildArticleDocumentTools({
             "agent",
           );
           return { wordCount: result.wordCount };
+        }),
+    }),
+
+    propose_edit: tool({
+      description:
+        "Propose a change to prose that already exists, for the user to accept or reject. Use this instead of append_section whenever you are rewriting, tightening, or correcting text already in the document — you never edit existing prose directly. Quote `findText` EXACTLY as it appears in the draft, including punctuation, or the suggestion cannot be applied.",
+      inputSchema: z.object({
+        findText: z
+          .string()
+          .min(1)
+          .describe(
+            "The exact existing passage to replace, copied verbatim from get_draft. Must appear exactly once.",
+          ),
+        replaceText: z.string().describe("What it should say instead."),
+        reason: z
+          .string()
+          .optional()
+          .describe("One line on why, shown next to the diff."),
+      }),
+      execute: (input) =>
+        withPgClient(async () => {
+          const { id } = await ProposalService.propose(articleId, input);
+          return {
+            proposalId: id,
+            status:
+              "Proposed. The user reviews it as a diff in the editor and decides.",
+          };
         }),
     }),
 

@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { ArticleService } from "@/server/features/content/services/ArticleService";
 import { ContentScoreService } from "@/server/features/content/services/ContentScoreService";
+import { ProposalService } from "@/server/features/content/services/ProposalService";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import {
   createArticleSchema,
@@ -8,7 +9,9 @@ import {
   getArticleSchema,
   getArticleScoreSchema,
   listArticlesSchema,
+  listProposalsSchema,
   listRevisionsSchema,
+  resolveProposalSchema,
   restoreRevisionSchema,
   updateArticleDocSchema,
   updateArticleMetaSchema,
@@ -74,6 +77,27 @@ export const getArticleScore = createServerFn({ method: "POST" })
       data.articleId,
       context.project.domain,
     ),
+  );
+
+export const listArticleProposals = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(listProposalsSchema)
+  .handler(async ({ data, context }) =>
+    ProposalService.listPending(context.projectId, data.articleId),
+  );
+
+export const applyArticleProposal = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(resolveProposalSchema)
+  .handler(async ({ data, context }) =>
+    ProposalService.apply(context.projectId, data.proposalId),
+  );
+
+export const discardArticleProposal = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(resolveProposalSchema)
+  .handler(async ({ data, context }) =>
+    ProposalService.discard(context.projectId, data.proposalId),
   );
 
 export const listArticleRevisions = createServerFn({ method: "POST" })

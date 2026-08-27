@@ -95,6 +95,7 @@ export const {
   auditLighthouseResults,
   articles,
   articleAgentRuns,
+  articleEditProposals,
   articleResearchFindings,
   articleRevisions,
   articleTargetKeywords,
