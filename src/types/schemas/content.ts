@@ -82,6 +82,16 @@ export const getArticleScoreSchema = z.object({
   articleId: z.string().min(1),
 });
 
+export const listProposalsSchema = z.object({
+  projectId: z.string().min(1),
+  articleId: z.string().min(1),
+});
+
+export const resolveProposalSchema = z.object({
+  projectId: z.string().min(1),
+  proposalId: z.string().min(1),
+});
+
 export const listRevisionsSchema = z.object({
   projectId: z.string().min(1),
   articleId: z.string().min(1),

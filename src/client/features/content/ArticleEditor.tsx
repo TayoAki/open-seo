@@ -8,10 +8,14 @@ import { ArticleEditorToolbar } from "@/client/features/content/ArticleEditorToo
 import { ArticleExportMenu } from "@/client/features/content/ArticleExportMenu";
 import { ArticleAgentPanel } from "@/client/features/content/ArticleAgentPanel";
 import { ArticleHistoryPanel } from "@/client/features/content/ArticleHistoryPanel";
+import { EditProposals } from "@/client/features/content/EditProposals";
 import { ArticleStatusSelect } from "@/client/features/content/ArticleStatusSelect";
 import { SaveIndicator } from "@/client/features/content/SaveIndicator";
 import { SeoPanel } from "@/client/features/content/SeoPanel";
-import { articleQueryOptions } from "@/client/features/content/contentQueries";
+import {
+  articleQueryOptions,
+  invalidateArticleProposals,
+} from "@/client/features/content/contentQueries";
 import { useArticleAutosave } from "@/client/features/content/useArticleAutosave";
 import { contentEditorExtensions } from "@/shared/content/editorExtensions";
 import { stepsToJson } from "@/shared/content/serialize";
@@ -95,6 +99,13 @@ function ArticleEditorSurface({
     window.location.reload();
   }, []);
 
+  // A turn can end with sections written AND edits proposed; the proposal list
+  // is cheap to refetch and must not wait for a reload the user may not do.
+  const onTurnSettled = useCallback(() => {
+    invalidateArticleProposals(projectId, articleId);
+    reloadDocument();
+  }, [projectId, articleId, reloadDocument]);
+
   return (
     <div className="flex flex-col">
       <div className="flex items-center gap-3 px-4 py-3">
@@ -128,6 +139,12 @@ function ArticleEditorSurface({
         {editor && <ArticleExportMenu editor={editor} title={title} />}
       </div>
 
+      <EditProposals
+        projectId={projectId}
+        articleId={articleId}
+        onApplied={reloadDocument}
+      />
+
       <div className="flex items-start gap-2">
         <div className="mx-4 mb-6 min-w-0 flex-1 overflow-hidden rounded-lg border border-base-300 bg-base-100">
           {editor && <ArticleEditorToolbar editor={editor} />}
@@ -139,7 +156,7 @@ function ArticleEditorSurface({
             projectId={projectId}
             articleId={articleId}
             onClose={() => setAgentOpen(false)}
-            onDocumentChanged={reloadDocument}
+            onDocumentChanged={onTurnSettled}
           />
         )}
       </div>

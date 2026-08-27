@@ -38,6 +38,13 @@ export const ARTICLE_RUN_PHASES = [
   "edit",
 ] as const;
 
+export const ARTICLE_PROPOSAL_STATUSES = [
+  "pending",
+  "applied",
+  "discarded",
+  "stale",
+] as const;
+
 export const ARTICLE_FINDING_KINDS = [
   "serp_average_word_count",
   "competitor_heading",
@@ -176,6 +183,42 @@ export const articleResearchFindings = sqliteTable(
   },
   (table) => [
     primaryKey({ columns: [table.articleId, table.kind, table.value] }),
+  ],
+);
+
+// A proposed edit the agent has NOT applied.
+//
+// Edits to existing prose go through review rather than landing directly: the
+// agent drafts off-document, the user sees a diff, and only then does the
+// document change. Stored rather than held in the chat so a proposal survives a
+// reload and cannot be lost by closing the panel.
+export const articleEditProposals = sqliteTable(
+  "article_edit_proposals",
+  {
+    id: text("id").primaryKey(),
+    articleId: text("article_id")
+      .notNull()
+      .references(() => articles.id, { onDelete: "cascade" }),
+    // The exact existing text to replace, and what to replace it with. Matching
+    // on content rather than positions means a proposal that no longer applies
+    // (because the user edited that passage) is detected instead of silently
+    // corrupting a different part of the document.
+    findText: text("find_text").notNull(),
+    replaceText: text("replace_text").notNull(),
+    reason: text("reason"),
+    status: text("status", { enum: ARTICLE_PROPOSAL_STATUSES })
+      .notNull()
+      .default("pending"),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(current_timestamp)`),
+    resolvedAt: text("resolved_at"),
+  },
+  (table) => [
+    index("article_edit_proposals_article_status_idx").on(
+      table.articleId,
+      table.status,
+    ),
   ],
 );
 

@@ -169,6 +169,13 @@
       "when": 1787809364072,
       "tag": "0023_melodic_exiles",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1787810592607,
+      "tag": "0024_smart_natasha_romanoff",
+      "breakpoints": true
     }
   ]
 }
