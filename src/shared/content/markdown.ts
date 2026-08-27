@@ -165,8 +165,17 @@ export function markdownToDoc(markdown: string): ProseMirrorNode {
   return parser.parse(markdown);
 }
 
+/**
+ * A valid empty document — one empty paragraph, not zero children.
+ *
+ * The doc node's content expression is `block+`, so `{type:"doc",content:[]}`
+ * is schema-invalid: `nodeFromJSON` accepts it without complaint, but the
+ * editor then renders no block for the caret or the placeholder to live in.
+ */
 export function emptyDoc(): ProseMirrorNode {
-  return contentSchema.nodeFromJSON({ type: "doc", content: [] });
+  const doc = contentSchema.topNodeType.createAndFill();
+  if (!doc) throw new Error("Editor schema cannot produce an empty document");
+  return doc;
 }
 
 /**

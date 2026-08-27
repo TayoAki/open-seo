@@ -1,10 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { ArticleService } from "@/server/features/content/services/ArticleService";
+import { ContentScoreService } from "@/server/features/content/services/ContentScoreService";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import {
   createArticleSchema,
   deleteArticleSchema,
   getArticleSchema,
+  getArticleScoreSchema,
   listArticlesSchema,
   listRevisionsSchema,
   restoreRevisionSchema,
@@ -62,6 +64,17 @@ export const updateArticleMeta = createServerFn({ method: "POST" })
       "user",
     );
   });
+
+export const getArticleScore = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(getArticleScoreSchema)
+  .handler(async ({ data, context }) =>
+    ContentScoreService.getScore(
+      context.projectId,
+      data.articleId,
+      context.project.domain,
+    ),
+  );
 
 export const listArticleRevisions = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)

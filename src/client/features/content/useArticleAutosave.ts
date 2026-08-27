@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { JSONContent } from "@tiptap/core";
 import { saveArticleDoc } from "@/serverFunctions/content";
+import { invalidateArticleScore } from "@/client/features/content/contentQueries";
 
 export type SaveState = "idle" | "saving" | "saved" | "error";
 
@@ -39,6 +40,7 @@ export function useArticleAutosave(projectId: string, articleId: string) {
           data: { projectId, articleId, doc, steps: sending },
         });
         setState("saved");
+        invalidateArticleScore(projectId, articleId);
       } catch {
         // Put the steps back at the FRONT: they happened before anything
         // recorded while this request was in flight, and replay depends on
