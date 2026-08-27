@@ -38,6 +38,8 @@ export const ARTICLE_RUN_PHASES = [
   "edit",
 ] as const;
 
+export const ARTICLE_MEDIA_SOURCES = ["upload", "ai"] as const;
+
 export const ARTICLE_PROPOSAL_STATUSES = [
   "pending",
   "applied",
@@ -220,6 +222,32 @@ export const articleEditProposals = sqliteTable(
       table.status,
     ),
   ],
+);
+
+// Images in an article. The bytes live in R2; this row is the record of what
+// exists, who put it there, and the alt text the SEO panel checks for.
+export const articleMedia = sqliteTable(
+  "article_media",
+  {
+    id: text("id").primaryKey(),
+    articleId: text("article_id")
+      .notNull()
+      .references(() => articles.id, { onDelete: "cascade" }),
+    // Object key in R2. Derived from the id, but stored rather than recomputed
+    // so a future change to the key scheme cannot orphan existing objects.
+    r2Key: text("r2_key").notNull(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    alt: text("alt"),
+    source: text("source", { enum: ARTICLE_MEDIA_SOURCES }).notNull(),
+    // Provenance for a generated image: what was asked for, kept so a picture
+    // in a published article can be traced back to the prompt that made it.
+    prompt: text("prompt"),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(current_timestamp)`),
+  },
+  (table) => [index("article_media_article_idx").on(table.articleId)],
 );
 
 // Target keywords as an explicit relationship rather than a JSON column, so an

@@ -4,6 +4,7 @@ import { withPgClient } from "@/db";
 import { ArticleService } from "@/server/features/content/services/ArticleService";
 import { ArticleResearchService } from "@/server/features/content/services/ArticleResearchService";
 import { ProposalService } from "@/server/features/content/services/ProposalService";
+import { ImageGenerationService } from "@/server/features/content/services/ImageGenerationService";
 import { ContentScoreService } from "@/server/features/content/services/ContentScoreService";
 
 // The agent's document tools, on top of the research tools it shares with SAM.
@@ -91,6 +92,30 @@ export function buildArticleDocumentTools({
             proposalId: id,
             status:
               "Proposed. The user reviews it as a diff in the editor and decides.",
+          };
+        }),
+    }),
+
+    generate_image: tool({
+      description:
+        "Generate an illustration for the article and return its markdown. Costs credits, so use it only when the user asked for an image. Describe the picture, not the article. You must still write alt text when you place it.",
+      inputSchema: z.object({
+        prompt: z
+          .string()
+          .min(1)
+          .max(1000)
+          .describe("What the image should show."),
+      }),
+      execute: ({ prompt }) =>
+        withPgClient(async () => {
+          const image = await ImageGenerationService.generate(
+            projectId,
+            articleId,
+            prompt,
+          );
+          return {
+            markdown: `![](${image.url})`,
+            note: "Insert this with append_section or propose_edit, and write real alt text in place of the empty brackets.",
           };
         }),
     }),

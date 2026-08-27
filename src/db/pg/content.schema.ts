@@ -12,6 +12,7 @@ import { projects, savedKeywords } from "./app.schema";
 import {
   ARTICLE_AUTHORS,
   ARTICLE_FINDING_KINDS,
+  ARTICLE_MEDIA_SOURCES,
   ARTICLE_PROPOSAL_STATUSES,
   ARTICLE_REVISION_KINDS,
   ARTICLE_RUN_PHASES,
@@ -142,6 +143,24 @@ export const articleEditProposals = pgTable(
       table.status,
     ),
   ],
+);
+
+export const articleMedia = pgTable(
+  "article_media",
+  {
+    id: text("id").primaryKey(),
+    articleId: text("article_id")
+      .notNull()
+      .references(() => articles.id, { onDelete: "cascade" }),
+    r2Key: text("r2_key").notNull(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    alt: text("alt"),
+    source: text("source", { enum: ARTICLE_MEDIA_SOURCES }).notNull(),
+    prompt: text("prompt"),
+    createdAt: text("created_at").notNull().default(isoNow),
+  },
+  (table) => [index("article_media_article_idx").on(table.articleId)],
 );
 
 export const articleTargetKeywords = pgTable(

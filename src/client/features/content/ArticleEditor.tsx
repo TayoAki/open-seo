@@ -1,5 +1,6 @@
 import { EditorContent, useEditor } from "@tiptap/react";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import type { Editor } from "@tiptap/react";
 import { Sparkles } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -19,6 +20,7 @@ import {
 import { useArticleAutosave } from "@/client/features/content/useArticleAutosave";
 import { contentEditorExtensions } from "@/shared/content/editorExtensions";
 import { stepsToJson } from "@/shared/content/serialize";
+import { useImageUpload } from "@/client/features/content/useImageUpload";
 import type { ArticleStatus, ProseMirrorDoc } from "@/types/schemas/content";
 
 type Props = { projectId: string; articleId: string };
@@ -71,11 +73,31 @@ function ArticleEditorSurface({
 }) {
   const autosave = useArticleAutosave(projectId, articleId);
   const [agentOpen, setAgentOpen] = useState(false);
+  const { insertFiles } = useImageUpload(projectId, articleId);
+
+  // handlePaste/handleDrop are created before `editor` exists, so they read it
+  // through a ref rather than closing over an undefined binding.
+  const editorRef = useRef<Editor | null>(null);
 
   const editor = useEditor({
     extensions: contentEditorExtensions,
     content: initialDoc,
     editorProps: {
+      // Returning true tells ProseMirror we handled it, so the browser does not
+      // also insert the image as a base64 data URI alongside the uploaded one.
+      handlePaste: (_view, event) => {
+        const files = event.clipboardData?.files;
+        if (!files?.length) return false;
+        void insertFiles(editorRef.current!, files);
+        return true;
+      },
+      handleDrop: (_view, event) => {
+        const files = event.dataTransfer?.files;
+        if (!files?.length) return false;
+        event.preventDefault();
+        void insertFiles(editorRef.current!, files);
+        return true;
+      },
       attributes: {
         class: "article-editor min-h-[60vh] px-6 py-6 focus:outline-none",
         "aria-label": "Article body",
@@ -105,6 +127,8 @@ function ArticleEditorSurface({
     invalidateArticleProposals(projectId, articleId);
     reloadDocument();
   }, [projectId, articleId, reloadDocument]);
+
+  editorRef.current = editor;
 
   return (
     <div className="flex flex-col">
