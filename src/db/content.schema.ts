@@ -29,6 +29,8 @@ export const ARTICLE_TYPES = [
 
 export const ARTICLE_STATUSES = ["draft", "in_review", "published"] as const;
 
+export const ARTICLE_REVISION_KINDS = ["delta", "snapshot"] as const;
+
 // Every surface that can mutate an article. Mirrors project-context's author
 // enum so provenance reads the same across the app.
 export const ARTICLE_AUTHORS = ["user", "agent", "mcp"] as const;
@@ -68,6 +70,41 @@ export const articles = sqliteTable(
   // The list view reads a project's articles newest-edited first.
   (table) => [
     index("articles_project_updated_idx").on(table.projectId, table.updatedAt),
+  ],
+);
+
+// One revision per coalesced edit burst. `payload` is ProseMirror Step JSON for
+// a delta, or a whole document for a snapshot — steps are the editor's native
+// delta format, and the same thing a future Yjs layer would replace, so this
+// serves the multiplayer seam too.
+//
+// Restoring reads the nearest preceding snapshot and replays deltas forward,
+// which is what bounds row growth without capping history.
+export const articleRevisions = sqliteTable(
+  "article_revisions",
+  {
+    id: text("id").primaryKey(),
+    articleId: text("article_id")
+      .notNull()
+      .references(() => articles.id, { onDelete: "cascade" }),
+    // Monotonic per article. Ordering by timestamp would tie under a fast
+    // burst of writes; restore has to replay in exactly the recorded order.
+    seq: integer("seq").notNull(),
+    kind: text("kind", { enum: ARTICLE_REVISION_KINDS }).notNull(),
+    payload: text("payload").notNull(),
+    author: text("author", { enum: ARTICLE_AUTHORS }).notNull(),
+    // Set for named snapshots and for the checkpoint written before an agent
+    // run, so an AI change is one click to undo.
+    label: text("label"),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(current_timestamp)`),
+  },
+  (table) => [
+    uniqueIndex("article_revisions_article_seq_idx").on(
+      table.articleId,
+      table.seq,
+    ),
   ],
 );
 

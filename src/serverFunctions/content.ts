@@ -6,6 +6,8 @@ import {
   deleteArticleSchema,
   getArticleSchema,
   listArticlesSchema,
+  listRevisionsSchema,
+  restoreRevisionSchema,
   updateArticleDocSchema,
   updateArticleMetaSchema,
 } from "@/types/schemas/content";
@@ -43,7 +45,7 @@ export const saveArticleDoc = createServerFn({ method: "POST" })
     ArticleService.saveDoc(
       context.projectId,
       data.articleId,
-      { doc: data.doc, title: data.title },
+      { doc: data.doc, title: data.title, steps: data.steps },
       "user",
     ),
   );
@@ -60,6 +62,25 @@ export const updateArticleMeta = createServerFn({ method: "POST" })
       "user",
     );
   });
+
+export const listArticleRevisions = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(listRevisionsSchema)
+  .handler(async ({ data, context }) =>
+    ArticleService.listRevisions(context.projectId, data.articleId),
+  );
+
+export const restoreArticleRevision = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(restoreRevisionSchema)
+  .handler(async ({ data, context }) =>
+    ArticleService.restoreRevision(
+      context.projectId,
+      data.articleId,
+      data.seq,
+      "user",
+    ),
+  );
 
 export const deleteArticle = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)

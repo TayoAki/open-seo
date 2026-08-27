@@ -15,6 +15,10 @@ const AUTOSAVE_DELAY_MS = 800;
  * flight fires as soon as it lands.
  */
 export function useArticleAutosave(projectId: string, articleId: string) {
+  // Steps recorded since the last successful save. They are the history delta;
+  // the document is the canonical write. Cleared only once the save lands, so a
+  // failed save does not lose the edits it was carrying.
+  const steps = useRef<unknown[]>([]);
   const [state, setState] = useState<SaveState>("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inFlight = useRef(false);
@@ -28,10 +32,18 @@ export function useArticleAutosave(projectId: string, articleId: string) {
       }
       inFlight.current = true;
       setState("saving");
+      const sending = steps.current;
+      steps.current = [];
       try {
-        await saveArticleDoc({ data: { projectId, articleId, doc } });
+        await saveArticleDoc({
+          data: { projectId, articleId, doc, steps: sending },
+        });
         setState("saved");
       } catch {
+        // Put the steps back at the FRONT: they happened before anything
+        // recorded while this request was in flight, and replay depends on
+        // that order.
+        steps.current = [...sending, ...steps.current];
         setState("error");
       } finally {
         inFlight.current = false;
@@ -46,6 +58,10 @@ export function useArticleAutosave(projectId: string, articleId: string) {
   // Latest doc handed to `schedule`, kept so unmount can flush a debounce that
   // has not fired yet.
   const latest = useRef<JSONContent | null>(null);
+
+  const recordSteps = useCallback((recorded: unknown[]) => {
+    steps.current.push(...recorded);
+  }, []);
 
   const schedule = useCallback(
     (doc: JSONContent) => {
@@ -72,5 +88,5 @@ export function useArticleAutosave(projectId: string, articleId: string) {
     };
   }, []);
 
-  return { state, schedule };
+  return { state, schedule, recordSteps };
 }

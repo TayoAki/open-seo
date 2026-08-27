@@ -94,6 +94,7 @@ export const {
   auditIssues,
   auditLighthouseResults,
   articles,
+  articleRevisions,
   articleTargetKeywords,
   samSessions,
   user,

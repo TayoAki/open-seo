@@ -1,4 +1,3 @@
-import { getSchema } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import MarkdownIt from "markdown-it";
 import {
@@ -6,7 +5,7 @@ import {
   MarkdownSerializer,
   type MarkdownSerializerState,
 } from "prosemirror-markdown";
-import { contentEditorExtensions } from "@/shared/content/editorExtensions";
+import { contentSchema } from "@/shared/content/schema";
 
 // `bodyMarkdown` is a derived mirror of `docJson`. Everything that writes an
 // article renders it here in the same write, so MCP tools and exports never
@@ -19,8 +18,6 @@ import { contentEditorExtensions } from "@/shared/content/editorExtensions";
 // prosemirror-markdown's defaults target its own demo schema (`bullet_list`,
 // `code_block`); TipTap uses camelCase node names, so both directions are
 // mapped explicitly below rather than relying on those defaults.
-
-const contentSchema = getSchema(contentEditorExtensions);
 
 const serializer = new MarkdownSerializer(
   {

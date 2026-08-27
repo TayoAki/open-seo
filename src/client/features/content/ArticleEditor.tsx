@@ -4,11 +4,13 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { ArticleEditorToolbar } from "@/client/features/content/ArticleEditorToolbar";
 import { ArticleExportMenu } from "@/client/features/content/ArticleExportMenu";
+import { ArticleHistoryPanel } from "@/client/features/content/ArticleHistoryPanel";
 import { ArticleStatusSelect } from "@/client/features/content/ArticleStatusSelect";
 import { SaveIndicator } from "@/client/features/content/SaveIndicator";
 import { articleQueryOptions } from "@/client/features/content/contentQueries";
 import { useArticleAutosave } from "@/client/features/content/useArticleAutosave";
 import { contentEditorExtensions } from "@/shared/content/editorExtensions";
+import { stepsToJson } from "@/shared/content/serialize";
 import type { ArticleStatus, ProseMirrorDoc } from "@/types/schemas/content";
 
 type Props = { projectId: string; articleId: string };
@@ -71,7 +73,14 @@ function ArticleEditorSurface({
         "aria-label": "Article body",
       },
     },
-    onUpdate: ({ editor: instance }) => autosave.schedule(instance.getJSON()),
+    onUpdate: ({ editor: instance, transaction }) => {
+      // Steps carry the edit itself; docChanged filters out selection-only
+      // transactions, which would otherwise record empty revisions.
+      if (transaction.docChanged) {
+        autosave.recordSteps(stepsToJson(transaction.steps));
+      }
+      autosave.schedule(instance.getJSON());
+    },
   });
 
   return (
@@ -94,6 +103,7 @@ function ArticleEditorSurface({
           articleId={articleId}
           status={status}
         />
+        <ArticleHistoryPanel projectId={projectId} articleId={articleId} />
         {editor && <ArticleExportMenu editor={editor} title={title} />}
       </div>
 

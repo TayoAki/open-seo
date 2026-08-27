@@ -4,8 +4,20 @@ import {
   ArticleRepository,
   type ArticleRow,
 } from "@/server/features/content/repositories/ArticleRepository";
+import { RevisionService } from "@/server/features/content/services/RevisionService";
 import type { JSONContent } from "@tiptap/core";
 import type { ProseMirrorDoc } from "@/types/schemas/content";
+
+// RevisionService reaches the database; ArticleService is tested in isolation
+// and history has its own suite.
+vi.mock("@/server/features/content/services/RevisionService", () => ({
+  RevisionService: {
+    recordEdit: vi.fn(),
+    checkpoint: vi.fn(),
+    listRevisions: vi.fn(),
+    documentAt: vi.fn(),
+  },
+}));
 
 vi.mock("@/server/features/content/repositories/ArticleRepository", () => ({
   ArticleRepository: {
@@ -151,6 +163,27 @@ describe("saveMarkdown", () => {
         updatedBy: "mcp",
       }),
     );
+  });
+});
+
+describe("history", () => {
+  it("records a revision for every document save", async () => {
+    const edited = doc(heading("Title"), paragraph("Body"));
+
+    await ArticleService.saveDoc("p1", "a1", { doc: edited }, "user");
+
+    expect(vi.mocked(RevisionService).recordEdit).toHaveBeenCalledWith(
+      expect.objectContaining({ articleId: "a1", author: "user" }),
+    );
+  });
+
+  it("refuses to list another project's revisions", async () => {
+    repo.getById.mockResolvedValue(null);
+
+    await expect(
+      ArticleService.listRevisions("other", "a1"),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(vi.mocked(RevisionService).listRevisions).not.toHaveBeenCalled();
   });
 });
 
