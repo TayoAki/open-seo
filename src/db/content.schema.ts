@@ -31,6 +31,25 @@ export const ARTICLE_STATUSES = ["draft", "in_review", "published"] as const;
 
 export const ARTICLE_REVISION_KINDS = ["delta", "snapshot"] as const;
 
+export const ARTICLE_RUN_PHASES = [
+  "research",
+  "outline",
+  "draft",
+  "edit",
+] as const;
+
+export const ARTICLE_FINDING_KINDS = [
+  "serp_average_word_count",
+  "competitor_heading",
+] as const;
+
+export const ARTICLE_RUN_STATUSES = [
+  "running",
+  "done",
+  "error",
+  "cancelled",
+] as const;
+
 // Every surface that can mutate an article. Mirrors project-context's author
 // enum so provenance reads the same across the app.
 export const ARTICLE_AUTHORS = ["user", "agent", "mcp"] as const;
@@ -105,6 +124,58 @@ export const articleRevisions = sqliteTable(
       table.articleId,
       table.seq,
     ),
+  ],
+);
+
+// One row per agentic run. Exists so a run's cost is estimated before it
+// starts and reconciled after it ends, and so research the agent gathered
+// (SERP averages, competitor headings) outlives the conversation that produced
+// it — the SEO panel reads it long after the chat is gone.
+export const articleAgentRuns = sqliteTable(
+  "article_agent_runs",
+  {
+    id: text("id").primaryKey(),
+    articleId: text("article_id")
+      .notNull()
+      .references(() => articles.id, { onDelete: "cascade" }),
+    phase: text("phase", { enum: ARTICLE_RUN_PHASES }).notNull(),
+    status: text("status", { enum: ARTICLE_RUN_STATUSES })
+      .notNull()
+      .default("running"),
+    creditsEstimated: integer("credits_estimated").notNull().default(0),
+    creditsSpent: integer("credits_spent").notNull().default(0),
+    model: text("model"),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(current_timestamp)`),
+    completedAt: text("completed_at"),
+  },
+  (table) => [
+    index("article_agent_runs_article_created_idx").on(
+      table.articleId,
+      table.createdAt,
+    ),
+  ],
+);
+
+// Facts the agent's research established about the SERP for an article's target
+// keyword. Normalized rather than a JSON blob on `articles` so a heading can be
+// listed, counted, and compared against the draft's own headings.
+export const articleResearchFindings = sqliteTable(
+  "article_research_findings",
+  {
+    articleId: text("article_id")
+      .notNull()
+      .references(() => articles.id, { onDelete: "cascade" }),
+    // "serp_average_word_count" or "competitor_heading"; one row per heading.
+    kind: text("kind", { enum: ARTICLE_FINDING_KINDS }).notNull(),
+    value: text("value").notNull(),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(current_timestamp)`),
+  },
+  (table) => [
+    primaryKey({ columns: [table.articleId, table.kind, table.value] }),
   ],
 );
 

@@ -11,7 +11,10 @@ import {
 import { projects, savedKeywords } from "./app.schema";
 import {
   ARTICLE_AUTHORS,
+  ARTICLE_FINDING_KINDS,
   ARTICLE_REVISION_KINDS,
+  ARTICLE_RUN_PHASES,
+  ARTICLE_RUN_STATUSES,
   ARTICLE_STATUSES,
   ARTICLE_TYPES,
 } from "../content.schema";
@@ -73,6 +76,46 @@ export const articleRevisions = pgTable(
       table.articleId,
       table.seq,
     ),
+  ],
+);
+
+export const articleAgentRuns = pgTable(
+  "article_agent_runs",
+  {
+    id: text("id").primaryKey(),
+    articleId: text("article_id")
+      .notNull()
+      .references(() => articles.id, { onDelete: "cascade" }),
+    phase: text("phase", { enum: ARTICLE_RUN_PHASES }).notNull(),
+    status: text("status", { enum: ARTICLE_RUN_STATUSES })
+      .notNull()
+      .default("running"),
+    creditsEstimated: integer("credits_estimated").notNull().default(0),
+    creditsSpent: integer("credits_spent").notNull().default(0),
+    model: text("model"),
+    createdAt: text("created_at").notNull().default(isoNow),
+    completedAt: text("completed_at"),
+  },
+  (table) => [
+    index("article_agent_runs_article_created_idx").on(
+      table.articleId,
+      table.createdAt,
+    ),
+  ],
+);
+
+export const articleResearchFindings = pgTable(
+  "article_research_findings",
+  {
+    articleId: text("article_id")
+      .notNull()
+      .references(() => articles.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ARTICLE_FINDING_KINDS }).notNull(),
+    value: text("value").notNull(),
+    createdAt: text("created_at").notNull().default(isoNow),
+  },
+  (table) => [
+    primaryKey({ columns: [table.articleId, table.kind, table.value] }),
   ],
 );
 

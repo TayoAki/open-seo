@@ -5,6 +5,7 @@ import {
 import { routeAgentRequest } from "agents";
 import { resolveUserContextFromHeaders } from "@/middleware/ensure-user/resolve";
 import { ProjectRepository } from "@/server/features/projects/repositories/ProjectRepository";
+import { ArticleRepository } from "@/server/features/content/repositories/ArticleRepository";
 import { SamSessionRepository } from "@/server/features/sam/SamSessionRepository";
 import { runScheduledRankChecks } from "@/server/features/rank-tracking/services/scheduledRankChecks";
 import { reconcileStaleAudits } from "@/server/features/audit/services/auditReconciler";
@@ -98,6 +99,38 @@ async function authorizeSamChat(
   return undefined;
 }
 
+/**
+ * The drafting agent's DO instance name is the ARTICLE id, so authorization is
+ * "may this user act on this article" — resolved through the article's project
+ * and the caller's organization. The DO itself performs no access check; this
+ * is the gate.
+ */
+async function authorizeArticleAgent(
+  request: Request,
+  articleId: string,
+): Promise<Response | undefined> {
+  let context;
+  try {
+    context = await resolveUserContextFromHeaders(request.headers);
+  } catch {
+    return new Response("Unauthorized", { status: 401 });
+  }
+  const article = await ArticleRepository.getByIdUnscoped(articleId);
+  const project = article
+    ? await ProjectRepository.getProjectForOrganization(
+        article.projectId,
+        context.organizationId,
+      )
+    : null;
+  if (!article || !project) {
+    return new Response("Forbidden", { status: 403 });
+  }
+  if (await isHostedServerAuthMode()) {
+    await getOrCreateOrganizationCustomer(context);
+  }
+  return undefined;
+}
+
 // Both chat DOs live behind /agents/*. Dispatch on the DO binding partyserver
 // resolved for the request (rather than re-parsing the path), and fail closed
 // on anything unrecognized.
@@ -110,6 +143,8 @@ function authorizeChatAgent(
       return authorizeSamChat(request, lobby.name);
     case "ONBOARDING_CHAT":
       return authorizeOnboardingChat(request, lobby.name);
+    case "ARTICLE_AGENT":
+      return authorizeArticleAgent(request, lobby.name);
     default:
       return new Response("Forbidden", { status: 403 });
   }
@@ -184,6 +219,8 @@ export { RankCheckWorkflow } from "./server/workflows/RankCheckWorkflow";
 export { OnboardingChatAgent } from "./server/features/onboarding/OnboardingChatAgent";
 // Durable Object class for the SAM in-app agent (Agents SDK).
 export { SamChatAgent } from "./server/features/sam/SamChatAgent";
+
+export { ArticleAgent } from "./server/features/content/ArticleAgent";
 // Durable Object class for the per-audit crawl scratchpad.
 export { AuditScratchpad } from "./server/features/audit/AuditScratchpad";
 

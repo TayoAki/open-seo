@@ -55,6 +55,12 @@
         "name": "AUDIT_SCRATCHPAD",
         "class_name": "AuditScratchpad",
       },
+      // Article drafting agent. One instance per ARTICLE (not per chat), so a
+      // document's working history is its own and two drafts cannot interleave.
+      {
+        "name": "ARTICLE_AGENT",
+        "class_name": "ArticleAgent",
+      },
     ],
   },
   "migrations": [
@@ -69,6 +75,10 @@
     {
       "tag": "v3",
       "new_sqlite_classes": ["AuditScratchpad"],
+    },
+    {
+      "tag": "v4",
+      "new_sqlite_classes": ["ArticleAgent"],
     },
   ],
   "triggers": {
