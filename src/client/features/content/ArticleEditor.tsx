@@ -21,6 +21,7 @@ import { useArticleAutosave } from "@/client/features/content/useArticleAutosave
 import { contentEditorExtensions } from "@/shared/content/editorExtensions";
 import { stepsToJson } from "@/shared/content/serialize";
 import { useImageUpload } from "@/client/features/content/useImageUpload";
+import { useSamAccess } from "@/client/features/sam/useSamAccess";
 import type { ArticleStatus, ProseMirrorDoc } from "@/types/schemas/content";
 
 type Props = { projectId: string; articleId: string };
@@ -74,6 +75,11 @@ function ArticleEditorSurface({
   const autosave = useArticleAutosave(projectId, articleId);
   const [agentOpen, setAgentOpen] = useState(false);
   const { insertFiles } = useImageUpload(projectId, articleId);
+  // Everything else in this editor works without an OpenRouter key. Only the
+  // drafting control is hidden when the key is confirmed missing, so a
+  // self-hoster is not offered a button that can do nothing. `showSetupGate`
+  // stays false while the check is in flight, so the button does not flicker.
+  const aiUnavailable = useSamAccess(projectId).showSetupGate;
 
   // handlePaste/handleDrop are created before `editor` exists, so they read it
   // through a ref rather than closing over an undefined binding.
@@ -150,15 +156,17 @@ function ArticleEditorSurface({
           articleId={articleId}
           status={status}
         />
-        <button
-          type="button"
-          className={`btn btn-sm ${agentOpen ? "btn-primary" : "btn-ghost"}`}
-          aria-pressed={agentOpen}
-          onClick={() => setAgentOpen((open) => !open)}
-        >
-          <Sparkles className="size-4" />
-          Draft with SAM
-        </button>
+        {!aiUnavailable && (
+          <button
+            type="button"
+            className={`btn btn-sm ${agentOpen ? "btn-primary" : "btn-ghost"}`}
+            aria-pressed={agentOpen}
+            onClick={() => setAgentOpen((open) => !open)}
+          >
+            <Sparkles className="size-4" />
+            Draft with SAM
+          </button>
+        )}
         <ArticleHistoryPanel projectId={projectId} articleId={articleId} />
         {editor && <ArticleExportMenu editor={editor} title={title} />}
       </div>
@@ -175,7 +183,7 @@ function ArticleEditorSurface({
           <EditorContent editor={editor} />
         </div>
         <SeoPanel projectId={projectId} articleId={articleId} />
-        {agentOpen && (
+        {agentOpen && !aiUnavailable && (
           <ArticleAgentPanel
             projectId={projectId}
             articleId={articleId}

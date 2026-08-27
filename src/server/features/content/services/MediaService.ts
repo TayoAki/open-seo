@@ -22,7 +22,9 @@ async function upload(
   file: { bytes: ArrayBuffer; type: string; size: number },
   source: "upload" | "ai",
   prompt?: string,
-) {
+  // `crypto.randomUUID()` is typed as a UUID template literal; a media id is
+  // just a string to every caller.
+): Promise<{ id: string; url: string }> {
   const article = await ArticleRepository.getById(projectId, articleId);
   if (!article) throw new AppError("NOT_FOUND", "Article not found");
 
@@ -31,7 +33,7 @@ async function upload(
     throw new AppError("VALIDATION_ERROR", imageRejectionMessage(rejection));
   }
 
-  const id = crypto.randomUUID();
+  const id: string = crypto.randomUUID();
   const key = keyFor(articleId, id);
   await env.R2.put(key, file.bytes, {
     httpMetadata: { contentType: file.type },
