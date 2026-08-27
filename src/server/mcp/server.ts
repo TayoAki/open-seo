@@ -68,6 +68,13 @@ import {
   getAuditStatusTool,
   runSiteAuditTool,
 } from "@/server/mcp/tools/site-audit-tools";
+import {
+  createArticleTool,
+  getArticleTool,
+  getContentScoreTool,
+  listArticlesTool,
+  updateArticleTool,
+} from "@/server/mcp/tools/content-tools";
 import { whoamiTool } from "@/server/mcp/tools/whoami";
 
 type ToolSchema = z.ZodType | z.ZodRawShape;
@@ -132,7 +139,7 @@ export function createOpenSeoMcpServer(authProps: McpProps) {
       title: "OpenSEO",
       version: "0.0.12",
       description:
-        "SEO research tools for AI agents: keyword research and metrics, SERP and local SERP results, domain and backlink analysis, rank tracking, and Google Search Console performance.",
+        "SEO research and content tools for AI agents: keyword research and metrics, SERP and local SERP results, domain and backlink analysis, rank tracking, Google Search Console performance, and writing articles into OpenSEO's editor.",
       websiteUrl: "https://openseo.so",
       icons: [
         {
@@ -194,6 +201,11 @@ export function createOpenSeoMcpServer(authProps: McpProps) {
   register(getGoogleAnalyticsEcommercePerformanceTool);
   register(getGoogleAnalyticsSiteSearchTool);
   register(getGoogleAnalyticsAudienceBreakdownTool);
+  register(listArticlesTool);
+  register(createArticleTool);
+  register(getArticleTool);
+  register(updateArticleTool);
+  register(getContentScoreTool);
   register(runSiteAuditTool);
   register(getAuditStatusTool);
   register(getAuditIssuesTool);

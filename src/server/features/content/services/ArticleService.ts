@@ -79,8 +79,10 @@ async function createArticle(
     savedKeywordId?: string;
   },
   author: ArticleAuthor,
-) {
-  const id = crypto.randomUUID();
+  // `crypto.randomUUID()` is typed as a UUID template literal; an article id is
+  // just a string as far as every caller is concerned.
+): Promise<{ id: string }> {
+  const id: string = crypto.randomUUID();
   const timestamp = nowIso();
   const fields = docFields(emptyDoc().toJSON());
 
