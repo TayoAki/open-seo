@@ -1,0 +1,106 @@
+import { EditorContent, useEditor } from "@tiptap/react";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { ArrowLeft } from "lucide-react";
+import { ArticleEditorToolbar } from "@/client/features/content/ArticleEditorToolbar";
+import { ArticleExportMenu } from "@/client/features/content/ArticleExportMenu";
+import { ArticleStatusSelect } from "@/client/features/content/ArticleStatusSelect";
+import { SaveIndicator } from "@/client/features/content/SaveIndicator";
+import { articleQueryOptions } from "@/client/features/content/contentQueries";
+import { useArticleAutosave } from "@/client/features/content/useArticleAutosave";
+import { contentEditorExtensions } from "@/shared/content/editorExtensions";
+import type { ArticleStatus, ProseMirrorDoc } from "@/types/schemas/content";
+
+type Props = { projectId: string; articleId: string };
+
+export function ArticleEditor({ projectId, articleId }: Props) {
+  const { data, isPending, error } = useQuery(
+    articleQueryOptions(projectId, articleId),
+  );
+
+  if (isPending) {
+    return (
+      <div className="flex h-64 items-center justify-center">
+        <span className="loading loading-spinner" />
+      </div>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <div className="alert alert-error m-6">
+        <span>This article could not be loaded.</span>
+      </div>
+    );
+  }
+
+  // Keyed on the article id so switching documents remounts the editor with the
+  // new doc rather than reusing the previous one's ProseMirror state.
+  return (
+    <ArticleEditorSurface
+      key={articleId}
+      projectId={projectId}
+      articleId={articleId}
+      initialDoc={data.doc}
+      title={data.title}
+      status={data.status}
+    />
+  );
+}
+
+function ArticleEditorSurface({
+  projectId,
+  articleId,
+  initialDoc,
+  title,
+  status,
+}: Props & {
+  initialDoc: ProseMirrorDoc;
+  title: string;
+  status: ArticleStatus;
+}) {
+  const autosave = useArticleAutosave(projectId, articleId);
+
+  const editor = useEditor({
+    extensions: contentEditorExtensions,
+    content: initialDoc,
+    editorProps: {
+      attributes: {
+        class:
+          "prose prose-sm sm:prose-base max-w-none focus:outline-none min-h-[60vh] px-6 py-6",
+        "aria-label": "Article body",
+      },
+    },
+    onUpdate: ({ editor: instance }) => autosave.schedule(instance.getJSON()),
+  });
+
+  return (
+    <div className="flex flex-col">
+      <div className="flex items-center gap-3 px-4 py-3">
+        <Link
+          to="/p/$projectId/content"
+          params={{ projectId }}
+          className="btn btn-ghost btn-sm"
+          aria-label="Back to content"
+        >
+          <ArrowLeft className="size-4" />
+        </Link>
+        <h1 className="min-w-0 flex-1 truncate text-lg font-semibold">
+          {title}
+        </h1>
+        <SaveIndicator state={autosave.state} />
+        <ArticleStatusSelect
+          projectId={projectId}
+          articleId={articleId}
+          status={status}
+        />
+        {editor && <ArticleExportMenu editor={editor} title={title} />}
+      </div>
+
+      <div className="mx-4 mb-6 overflow-hidden rounded-lg border border-base-300 bg-base-100">
+        {editor && <ArticleEditorToolbar editor={editor} />}
+        <EditorContent editor={editor} />
+      </div>
+    </div>
+  );
+}
