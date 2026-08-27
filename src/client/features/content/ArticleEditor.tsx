@@ -7,6 +7,7 @@ import { ArticleExportMenu } from "@/client/features/content/ArticleExportMenu";
 import { ArticleHistoryPanel } from "@/client/features/content/ArticleHistoryPanel";
 import { ArticleStatusSelect } from "@/client/features/content/ArticleStatusSelect";
 import { SaveIndicator } from "@/client/features/content/SaveIndicator";
+import { SeoPanel } from "@/client/features/content/SeoPanel";
 import { articleQueryOptions } from "@/client/features/content/contentQueries";
 import { useArticleAutosave } from "@/client/features/content/useArticleAutosave";
 import { contentEditorExtensions } from "@/shared/content/editorExtensions";
@@ -68,8 +69,7 @@ function ArticleEditorSurface({
     content: initialDoc,
     editorProps: {
       attributes: {
-        class:
-          "prose prose-sm sm:prose-base max-w-none focus:outline-none min-h-[60vh] px-6 py-6",
+        class: "article-editor min-h-[60vh] px-6 py-6 focus:outline-none",
         "aria-label": "Article body",
       },
     },
@@ -107,9 +107,12 @@ function ArticleEditorSurface({
         {editor && <ArticleExportMenu editor={editor} title={title} />}
       </div>
 
-      <div className="mx-4 mb-6 overflow-hidden rounded-lg border border-base-300 bg-base-100">
-        {editor && <ArticleEditorToolbar editor={editor} />}
-        <EditorContent editor={editor} />
+      <div className="flex items-start gap-2">
+        <div className="mx-4 mb-6 min-w-0 flex-1 overflow-hidden rounded-lg border border-base-300 bg-base-100">
+          {editor && <ArticleEditorToolbar editor={editor} />}
+          <EditorContent editor={editor} />
+        </div>
+        <SeoPanel projectId={projectId} articleId={articleId} />
       </div>
     </div>
   );

@@ -370,3 +370,65 @@ html[data-theme="openseo-dark"] .alert-success {
 html[data-theme="openseo-dark"] .alert-error {
   @apply border-error/60 bg-error/20;
 }
+
+/* Article editor content.
+   This project has no @tailwindcss/typography plugin, so the `prose` classes
+   are inert — headings would render at body size and the document would be
+   unreadable while writing. These rules give the editor its own typography. */
+.article-editor :where(h2) {
+  @apply mt-6 mb-2 text-2xl font-semibold first:mt-0;
+}
+
+.article-editor :where(h3) {
+  @apply mt-5 mb-2 text-xl font-semibold;
+}
+
+.article-editor :where(h4) {
+  @apply mt-4 mb-2 text-lg font-semibold;
+}
+
+.article-editor :where(p) {
+  @apply mb-3 leading-relaxed;
+}
+
+.article-editor :where(ul) {
+  @apply mb-3 list-disc pl-6;
+}
+
+.article-editor :where(ol) {
+  @apply mb-3 list-decimal pl-6;
+}
+
+.article-editor :where(li) {
+  @apply mb-1;
+}
+
+.article-editor :where(blockquote) {
+  @apply mb-3 border-l-4 border-base-300 pl-4 italic;
+}
+
+.article-editor :where(pre) {
+  @apply mb-3 overflow-x-auto rounded-lg bg-base-200 p-3 text-sm;
+}
+
+.article-editor :where(code) {
+  @apply rounded bg-base-200 px-1 py-0.5 text-sm;
+}
+
+.article-editor :where(pre code) {
+  @apply bg-transparent p-0;
+}
+
+.article-editor :where(a) {
+  @apply link link-primary;
+}
+
+.article-editor :where(hr) {
+  @apply my-6 border-base-300;
+}
+
+/* The placeholder shown while the document is empty. */
+.article-editor p.is-editor-empty:first-child::before {
+  @apply pointer-events-none float-left h-0 text-base-content/40;
+  content: attr(data-placeholder);
+}

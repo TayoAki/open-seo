@@ -1,3 +1,4 @@
+import { Placeholder } from "@tiptap/extensions";
 import { StarterKit } from "@tiptap/starter-kit";
 import type { Extensions } from "@tiptap/core";
 
@@ -12,5 +13,9 @@ export const contentEditorExtensions: Extensions = [
   StarterKit.configure({
     heading: { levels: [2, 3, 4] },
     link: { openOnClick: false },
+  }),
+  // Rendered by the `.article-editor p.is-editor-empty` rule in app.css.
+  Placeholder.configure({
+    placeholder: "Start writing, or let SAM draft it for you…",
   }),
 ];

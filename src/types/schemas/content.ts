@@ -77,6 +77,11 @@ export const updateArticleMetaSchema = z.object({
   publishedUrl: z.url().max(2000).nullish(),
 });
 
+export const getArticleScoreSchema = z.object({
+  projectId: z.string().min(1),
+  articleId: z.string().min(1),
+});
+
 export const listRevisionsSchema = z.object({
   projectId: z.string().min(1),
   articleId: z.string().min(1),

@@ -3,6 +3,7 @@ import {
   countWords,
   deriveTitle,
   docToMarkdown,
+  emptyDoc,
   markdownToDoc,
 } from "./markdown";
 
@@ -67,5 +68,18 @@ describe("deriveTitle", () => {
 
   it("is null for an empty document", () => {
     expect(deriveTitle(markdownToDoc(""))).toBeNull();
+  });
+});
+
+describe("emptyDoc", () => {
+  it("satisfies the schema rather than having zero children", () => {
+    // `{type:"doc",content:[]}` parses but violates the doc's `block+` content
+    // expression, leaving the editor with no block to render.
+    expect(() => emptyDoc().check()).not.toThrow();
+    expect(emptyDoc().childCount).toBe(1);
+  });
+
+  it("serializes to empty markdown", () => {
+    expect(docToMarkdown(emptyDoc()).trim()).toBe("");
   });
 });

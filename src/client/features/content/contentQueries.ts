@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { queryClient } from "@/client/tanstack-db";
 import {
   getArticle,
+  getArticleScore,
   listArticleRevisions,
   listArticles,
 } from "@/serverFunctions/content";
@@ -35,6 +36,22 @@ export const articleRevisionsQueryOptions = (
     queryFn: () => listArticleRevisions({ data: { projectId, articleId } }),
   });
 
+export const articleScoreQueryOptions = (
+  projectId: string,
+  articleId: string,
+) =>
+  queryOptions({
+    queryKey: ["articleScore", projectId, articleId],
+    queryFn: () => getArticleScore({ data: { projectId, articleId } }),
+  });
+
 export function invalidateArticles(projectId: string) {
   void queryClient.invalidateQueries({ queryKey: ["articles", projectId] });
+}
+
+/** Re-score after a save; the panel reflects the document that was persisted. */
+export function invalidateArticleScore(projectId: string, articleId: string) {
+  void queryClient.invalidateQueries({
+    queryKey: ["articleScore", projectId, articleId],
+  });
 }
