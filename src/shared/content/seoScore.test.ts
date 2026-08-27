@@ -191,3 +191,26 @@ describe("scoreArticle", () => {
     expect(result.score).toBe(100);
   });
 });
+
+describe("check details", () => {
+  // A passing check whose detail reads like a failure ("[pass] ... No heading
+  // mentions X") misleads both the panel's reader and an MCP agent.
+  it("describes the current state, not the fix, when a check passes", () => {
+    const result = scoreArticle(
+      facts({
+        headings: [
+          { level: 2, text: "About best crm" },
+          { level: 2, text: "Pricing" },
+        ],
+        firstWords: "best crm intro",
+      }),
+      targets(),
+    );
+
+    for (const check of result.checks.filter((c) => c.status === "pass")) {
+      expect(check.detail).not.toMatch(
+        /^(Mention|Break|No heading|Title should)/,
+      );
+    }
+  });
+});

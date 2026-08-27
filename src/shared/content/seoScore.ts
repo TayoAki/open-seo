@@ -122,6 +122,12 @@ function keywordChecks(facts: DocumentFacts, targets: ScoreTargets): Check[] {
     ];
   }
 
+  // Detail always describes the CURRENT state. Writing it as fix-instructions
+  // regardless of status produces lines like "[pass] ... No heading mentions
+  // X", which contradicts itself for a reader and misleads an MCP agent into
+  // "fixing" something that already passes.
+  const inTitle = includesKeyword(targets.title, keyword);
+  const inOpening = includesKeyword(facts.firstWords, keyword);
   const inHeading = facts.headings.some((heading) =>
     includesKeyword(heading.text, keyword),
   );
@@ -130,20 +136,26 @@ function keywordChecks(facts: DocumentFacts, targets: ScoreTargets): Check[] {
     {
       id: "keyword_in_title",
       label: "Keyword in title",
-      status: includesKeyword(targets.title, keyword) ? "pass" : "fail",
-      detail: `Title should contain "${keyword}".`,
+      status: inTitle ? "pass" : "fail",
+      detail: inTitle
+        ? `Title contains "${keyword}".`
+        : `Title should contain "${keyword}".`,
     },
     {
       id: "keyword_early",
       label: "Keyword in opening",
-      status: includesKeyword(facts.firstWords, keyword) ? "pass" : "warn",
-      detail: `Mention "${keyword}" in the first ${FIRST_WORDS_LIMIT} words.`,
+      status: inOpening ? "pass" : "warn",
+      detail: inOpening
+        ? `Appears in the first ${FIRST_WORDS_LIMIT} words.`
+        : `Mention "${keyword}" in the first ${FIRST_WORDS_LIMIT} words.`,
     },
     {
       id: "keyword_in_heading",
       label: "Keyword in a heading",
       status: inHeading ? "pass" : "warn",
-      detail: `No heading mentions "${keyword}".`,
+      detail: inHeading
+        ? `A heading mentions "${keyword}".`
+        : `No heading mentions "${keyword}".`,
     },
   ];
 }
@@ -154,7 +166,10 @@ function structureChecks(facts: DocumentFacts, targets: ScoreTargets): Check[] {
       id: "has_headings",
       label: "Uses headings",
       status: facts.headings.length >= 2 ? "pass" : "warn",
-      detail: "Break the article up with at least two headings.",
+      detail:
+        facts.headings.length >= 2
+          ? `${facts.headings.length} headings.`
+          : "Break the article up with at least two headings.",
     },
   ];
 
